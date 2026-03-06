@@ -1,6 +1,6 @@
 import { closeDb, getDb } from '../db/index.js';
+import { getAllHashtags } from '../db/hashtagsRepo.js';
 import { allMigrations, runMigrations } from '../migrations/index.js';
-import { resolveHashtags } from '../ingest/hashtags.js';
 import { runIngest } from '../ingest/index.js';
 import { runClassification } from '../classify/index.js';
 import { generateSignals } from '../signals/index.js';
@@ -57,19 +57,20 @@ export async function dailyCommand(opts: DailyOpts): Promise<void> {
     if (applied.length > 0) console.log(`  Applied ${applied.length} migration(s)`);
     stepDone();
 
-    // 2. Ingest (light refresh)
+    // 2. Ingest (light refresh from hashtag registry)
     if (cfg.igAccessToken && cfg.igUserId) {
       step('ingest');
-      let hashtags: string[];
-      try {
-        hashtags = resolveHashtags(undefined, maxHashtags);
-      } catch {
-        console.log('  No hashtags configured, skipping ingest');
-        hashtags = [];
-      }
+      const registeredHashtags = getAllHashtags(db);
 
-      if (hashtags.length > 0) {
-        await runIngest(db, { hashtags, topN, recentN, dryRun: false });
+      if (registeredHashtags.length === 0) {
+        console.log('  No hashtags in registry, skipping ingest');
+        console.log('  Use hashtags:import or hashtags:register to add hashtags');
+      } else {
+        const sources = registeredHashtags
+          .slice(0, maxHashtags)
+          .map((r) => ({ tag: r.name, hashtagId: r.hashtag_id }));
+        console.log(`  Using ${sources.length} hashtag(s) from registry`);
+        await runIngest(db, { sources, topN, recentN, dryRun: false });
       }
       stepDone();
     } else {
@@ -129,7 +130,7 @@ export async function dailyCommand(opts: DailyOpts): Promise<void> {
     // Record run
     const finishedAt = new Date();
     db.prepare(
-      'INSERT INTO runs (run_id, kind, started_at, finished_at, stats_json) VALUES (?, ?, ?, ?, ?)',
+      'INSERT OR REPLACE INTO runs (run_id, kind, started_at, finished_at, stats_json) VALUES (?, ?, ?, ?, ?)',
     ).run(
       `daily-${date}`,
       'daily',

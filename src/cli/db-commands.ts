@@ -12,6 +12,7 @@ const TABLES = [
   'clusters',
   'cluster_membership',
   'runs',
+  'hashtags',
 ] as const;
 
 export function dbMigrateCommand(): void {

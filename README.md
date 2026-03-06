@@ -29,6 +29,65 @@ npm run cli -- db:migrate
 
 Required permissions: `instagram_basic`, `instagram_manage_insights`, `pages_read_engagement`.
 
+## Hashtag Registry
+
+The Instagram Graph API limits each account to **30 unique hashtag searches per rolling 7-day period**. To avoid exhausting this quota, ig-scene-engine stores hashtag IDs in a persistent registry. Once a hashtag is registered, daily ingestion uses the stored ID directly — no search call required.
+
+### Bootstrap from CSV (recommended)
+
+If you already know your hashtag IDs (e.g. from a previous `ig:smoke` run), import them from a CSV:
+
+```bash
+npm run cli -- db:migrate
+npm run cli -- hashtags:import --file=./data/hashtags.csv
+npm run cli -- hashtags:list
+npm run cli -- ingest --topN=15 --recentN=25
+```
+
+CSV format (`data/hashtags.csv`):
+```
+tag,hashtag_id
+artmusic,17843853402038377
+psychedelicfunk,17843721906156789
+```
+
+### Register via API
+
+Register a single hashtag (uses 1 search from your weekly budget):
+```bash
+npm run cli -- hashtags:register --tag=diyvenue
+```
+
+Bulk register from a text file (with a safety limit):
+```bash
+npm run cli -- hashtags:register-bulk --file=./config/hashtags.txt --limit=5
+```
+
+### Manage hashtags
+
+```bash
+npm run cli -- hashtags:list                        # show all registered hashtags
+npm run cli -- hashtags:stats                       # registry statistics
+npm run cli -- hashtags:deactivate --tag=oldtag     # exclude from default ingestion
+npm run cli -- hashtags:activate --tag=oldtag       # re-include in default ingestion
+```
+
+### Ingest modes
+
+```bash
+# A) Default: ingest from all active hashtags in registry (no search calls)
+npm run cli -- ingest --topN=15 --recentN=25
+
+# B) Specific tags from registry (no search calls)
+npm run cli -- ingest --tags=artmusic,psychedelicfunk --topN=15 --recentN=25
+
+# C) Raw hashtag IDs (bypass registry entirely)
+npm run cli -- ingest --hashtagIds=17843853402038377 --topN=15 --recentN=25
+
+# D) Search, register, then ingest (uses search quota — be explicit)
+npm run cli -- ingest --searchAndRegisterTags=newtag1,newtag2 --topN=15 --recentN=25
+```
+
 ## Usage
 
 ```bash
@@ -43,7 +102,7 @@ npm run cli -- db:status
 npm run cli -- ig:smoke --tag=artmusic --topN=5 --recentN=5
 
 # Step-by-step pipeline
-npm run cli -- ingest --hashtags=artmusic,psychedelicfunk --topN=15 --recentN=25
+npm run cli -- ingest --topN=15 --recentN=25
 npm run cli -- classify --viewportDays=60 --minConfidence=0.7
 npm run cli -- signals --viewportDays=60
 npm run cli -- edges --viewportDays=60
@@ -77,25 +136,28 @@ After setup, run through the full pipeline once to verify everything works:
 # 1. Initialize the database
 npm run cli -- db:migrate
 
-# 2. Ingest a small sample (1 hashtag, 5+5 media)
-npm run cli -- ingest --maxHashtags=1 --topN=5 --recentN=5
+# 2. Register a hashtag (uses 1 search from your weekly budget)
+npm run cli -- hashtags:register --tag=artmusic
 
-# 3. Classify discovered accounts
+# 3. Ingest a small sample (uses stored hashtag ID — no search call)
+npm run cli -- ingest --tags=artmusic --topN=5 --recentN=5
+
+# 4. Classify discovered accounts
 npm run cli -- classify
 
-# 4. Generate signals
+# 5. Generate signals
 npm run cli -- signals
 
-# 5. Compute similarity edges
+# 6. Compute similarity edges
 npm run cli -- edges
 
-# 6. Detect communities
+# 7. Detect communities
 npm run cli -- cluster
 
-# 7. Generate today's engagement plan
+# 8. Generate today's engagement plan
 npm run cli -- plan
 
-# 8. (Optional) Email the plan — requires SMTP config in .env
+# 9. (Optional) Email the plan — requires SMTP config in .env
 npm run cli -- email
 ```
 

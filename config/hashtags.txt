@@ -1,4 +1,49 @@
 # Hashtags to ingest (one per line)
 # Lines starting with # are comments, blank lines are ignored
-artmusic
+
+# CORE SONIC IDENTITY
+noiserock
+noisemusic
+experimentaljazz
+avantjazz
+darkjazz
+psychedelicjazz
+experimentalfunk
 psychedelicfunk
+artrock
+
+# ADJACENT UNDERGROUND SCENES
+alternativejazz
+undergroundjazz
+indiejazz
+altfunk
+experimentalpunk
+shoegaze
+triphop
+
+# ART/VISUAL CULTURE
+
+arthouse
+videoart
+experimentalfilm
+experimentalvideo
+contemporaryart
+experimentalmusic
+
+## SCENE GLUE TAGS
+
+psychedelicmusic
+ambientjazz
+ambientfunk
+undergroundmusic
+diyvenue
+avantgarde
+experimentalmusic
+
+# CURRENTLY EXCLUDED
+# altjazz
+# acidjazz
+# avantfunk
+# acidfunk
+# undergroundfunk
+# indiefunk

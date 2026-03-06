@@ -8,6 +8,14 @@ import { dailyCommand } from './daily-command.js';
 import { dbMigrateCommand, dbStatusCommand } from './db-commands.js';
 import { edgesCommand } from './edges-command.js';
 import { emailCommand } from './email-command.js';
+import {
+  hashtagsImportCommand,
+  hashtagsListCommand,
+  hashtagsRegisterBulkCommand,
+  hashtagsRegisterCommand,
+  hashtagsRemoveCommand,
+  hashtagsStatsCommand,
+} from './hashtag-commands.js';
 import { igSmokeCommand } from './ig-commands.js';
 import { ingestCommand } from './ingest-command.js';
 import { planCommand } from './plan-command.js';
@@ -42,11 +50,52 @@ program
   .option('--recentN <n>', 'Number of recent media items to fetch', '5')
   .action(igSmokeCommand);
 
+// --- Hashtag Registry ---
+
+program
+  .command('hashtags:import')
+  .description('Import hashtags from a CSV file (name,hashtag_id)')
+  .requiredOption('--file <path>', 'Path to CSV file')
+  .action(hashtagsImportCommand);
+
+program
+  .command('hashtags:register')
+  .description('Search and register a single hashtag via the Graph API')
+  .requiredOption('--tag <hashtag>', 'Hashtag to register (without #)')
+  .option('--forceSearch', 'Re-search even if already registered', false)
+  .action(hashtagsRegisterCommand);
+
+program
+  .command('hashtags:register-bulk')
+  .description('Bulk register hashtags from a text file via the Graph API')
+  .option('--file <path>', 'Path to hashtag text file', './config/hashtags.txt')
+  .option('--limit <n>', 'Max new hashtags to search (protects weekly budget)', '5')
+  .action(hashtagsRegisterBulkCommand);
+
+program
+  .command('hashtags:list')
+  .description('List all registered hashtags')
+  .action(hashtagsListCommand);
+
+program
+  .command('hashtags:remove')
+  .description('Remove a hashtag from the registry')
+  .requiredOption('--tag <hashtag>', 'Hashtag to remove')
+  .action(hashtagsRemoveCommand);
+
+program
+  .command('hashtags:stats')
+  .description('Show hashtag registry statistics')
+  .action(hashtagsStatsCommand);
+
+// --- Ingest ---
+
 program
   .command('ingest')
-  .description('Ingest hashtag media and accounts from the Instagram Graph API')
-  .option('--hashtags <tags>', 'Comma-separated hashtags (or reads config/hashtags.txt)')
-  .option('--maxHashtags <n>', 'Max hashtags to process', '20')
+  .description('Ingest media from registered hashtags (no API search needed)')
+  .option('--tags <tags>', 'Comma-separated tags from registry (default: all active)')
+  .option('--hashtagIds <ids>', 'Comma-separated raw hashtag IDs (bypass registry)')
+  .option('--searchAndRegisterTags <tags>', 'Search, register, then ingest (uses search quota)')
   .option('--topN <n>', 'Top media items per hashtag', '15')
   .option('--recentN <n>', 'Recent media items per hashtag', '25')
   .option('--dryRun', 'Show what would happen without API calls or DB writes', false)
@@ -112,7 +161,7 @@ program
 program
   .command('daily')
   .description('Run the full daily pipeline: ingest -> classify -> signals -> edges -> cluster -> plan -> email')
-  .option('--refreshHashtags <n>', 'Max hashtags to refresh during ingest', '10')
+  .option('--refreshHashtags <n>', 'Max active hashtags to ingest', '10')
   .option('--topN <n>', 'Top media per hashtag during refresh', '5')
   .option('--recentN <n>', 'Recent media per hashtag during refresh', '10')
   .option('--budgetFollows <n>', 'Max follows for the day', '100')
