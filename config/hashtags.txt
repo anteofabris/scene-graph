@@ -1,0 +1,4 @@
+# Hashtags to ingest (one per line)
+# Lines starting with # are comments, blank lines are ignored
+artmusic
+psychedelicfunk

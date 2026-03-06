@@ -1,0 +1,44 @@
+{
+  "name": "ig-scene-engine",
+  "version": "0.1.0",
+  "description": "CLI tool for Instagram scene analysis and manual engagement planning via the official Graph API",
+  "type": "module",
+  "main": "dist/index.js",
+  "bin": {
+    "ig-scene": "dist/cli/index.js"
+  },
+  "scripts": {
+    "build": "tsc",
+    "cli": "node dist/cli/index.js",
+    "dev": "tsc --watch",
+    "lint": "biome check .",
+    "lint:fix": "biome check --write .",
+    "format": "biome format --write .",
+    "clean": "rm -rf dist"
+  },
+  "keywords": [
+    "instagram",
+    "graph-api",
+    "engagement",
+    "cli"
+  ],
+  "license": "UNLICENSED",
+  "private": true,
+  "engines": {
+    "node": ">=18"
+  },
+  "dependencies": {
+    "better-sqlite3": "^11.7.0",
+    "commander": "^13.1.0",
+    "dotenv": "^16.4.7",
+    "nodemailer": "^8.0.1",
+    "p-limit": "^7.3.0"
+  },
+  "devDependencies": {
+    "@biomejs/biome": "^1.9.4",
+    "@types/better-sqlite3": "^7.6.12",
+    "@types/node": "^22.12.0",
+    "@types/nodemailer": "^7.0.11",
+    "typescript": "^5.7.3"
+  }
+}
