@@ -83,6 +83,12 @@ export class IgClient {
 
     const res = await this.limit(() => fetchWithRetry<RawHashtagMedia[]>(url));
     const items = res.data ?? [];
+
+    // Debug: print first raw item to inspect available fields
+    if (items.length > 0) {
+      console.log('    [debug] Sample raw media item:', JSON.stringify(items[0], null, 2));
+    }
+
     return items.slice(0, maxItems).map(parseMediaItem);
   }
 }
